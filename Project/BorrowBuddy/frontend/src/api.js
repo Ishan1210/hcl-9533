@@ -3,11 +3,12 @@ const base = import.meta.env.VITE_API_URL || 'http://localhost:8080/api/v1';
 export async function api(path, { token, method = 'GET', body, signal } = {}) {
   const headers = {};
   if (token) headers.Authorization = `Bearer ${token}`;
-  if (body !== undefined) headers['Content-Type'] = 'application/json';
+  const multipart = body instanceof FormData;
+  if (body !== undefined && !multipart) headers['Content-Type'] = 'application/json';
   let response;
   try {
     response = await fetch(base + path, {
-      method, headers, signal, body: body === undefined ? undefined : JSON.stringify(body)
+      method, headers, signal, body: body === undefined ? undefined : multipart ? body : JSON.stringify(body)
     });
   } catch (error) {
     if (error.name === 'AbortError') throw error;
@@ -50,4 +51,10 @@ export function getLocation() {
       { timeout: 12000, maximumAge: 60000 }
     );
   });
+}
+
+export function imageSource(value) {
+  if (/^https?:\/\//i.test(value || "")) return value;
+  if (/^\/api\/v1\/images\/[0-9a-f-]{36}\.(jpg|png)$/.test(value || "")) return base.replace(/\/api\/v1\/?$/, "") + value;
+  return "";
 }

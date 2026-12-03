@@ -1,3 +1,4 @@
+import { imageSource } from "./api";
 import React, { useEffect, useState } from 'react';
 import { rate } from './api';
 import { Link, NavLink } from 'react-router-dom';
@@ -32,9 +33,9 @@ export function Field({ label, id, hint, children }) { return <div className="fo
 export function ItemPhoto({ item, large = false }) {
   const [failed, setFailed] = useState(false);
   useEffect(() => setFailed(false), [item.imageUrl]);
-  const valid = /^https?:\/\//i.test(item.imageUrl || '');
+  const source = imageSource(item.imageUrl);
   return <div className={`item-photo ${large ? 'photo-large' : ''}`}>
-    {valid && !failed ? <img src={item.imageUrl} alt={item.name} loading="lazy" onError={() => setFailed(true)} referrerPolicy="no-referrer"/> : <div className="photo-placeholder"><svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.2" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="9" cy="9" r="2"/><path d="m4 18 5-5 3 3 4-5 4 5"/></svg><span>No photo</span></div>}
+    {source && !failed ? <img src={source} alt={item.name} loading="lazy" onError={() => setFailed(true)} referrerPolicy="no-referrer"/> : <div className="photo-placeholder"><svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.2" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="9" cy="9" r="2"/><path d="m4 18 5-5 3 3 4-5 4 5"/></svg><span>No photo</span></div>}
   </div>;
 }
 export function ItemCard({ item }) {

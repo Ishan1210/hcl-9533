@@ -35,3 +35,6 @@ application-secret.properties
 .DS_Store
 Thumbs.db
 Desktop.ini
+
+# User uploaded images
+/backend/uploads/

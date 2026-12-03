@@ -17,7 +17,7 @@ import java.util.List;
  @Bean public PasswordEncoder passwordEncoder(){return new BCryptPasswordEncoder();}
  @Bean public SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
  http.csrf(csrf->csrf.disable()).cors(cors->cors.configurationSource(corsConfigurationSource())).formLogin(form->form.disable()).httpBasic(basic->basic.disable()).sessionManagement(session->session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
- .authorizeHttpRequests(auth->auth.requestMatchers(HttpMethod.POST,"/api/v1/auth/register","/api/v1/auth/login").permitAll().requestMatchers(HttpMethod.GET,"/api/v1/items/my").authenticated().requestMatchers(HttpMethod.GET,"/api/v1/items","/api/v1/items/*","/api/v1/categories").permitAll().anyRequest().authenticated())
+ .authorizeHttpRequests(auth->auth.requestMatchers(HttpMethod.POST,"/api/v1/auth/register","/api/v1/auth/login").permitAll().requestMatchers(HttpMethod.GET,"/api/v1/items/my").authenticated().requestMatchers(HttpMethod.GET,"/api/v1/items","/api/v1/items/*","/api/v1/categories","/api/v1/images/*").permitAll().anyRequest().authenticated())
  .exceptionHandling(exception->exception.authenticationEntryPoint((request,response,error)->{response.setStatus(401);response.setContentType("application/json");response.getWriter().write("{\"message\":\"Unauthorized\"}");}).accessDeniedHandler((request,response,error)->{response.setStatus(403);response.setContentType("application/json");response.getWriter().write("{\"message\":\"Access denied\"}");}))
  .addFilterBefore(jwtFilter,UsernamePasswordAuthenticationFilter.class);return http.build();
  }

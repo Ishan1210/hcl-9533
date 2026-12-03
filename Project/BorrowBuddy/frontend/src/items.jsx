@@ -119,17 +119,25 @@ export function ItemEditor() {
   const [form, setForm] = useState(emptyForm), [error, setError] = useState(''), [saving, setSaving] = useState(false), [locating, setLocating] = useState(false);
   useEffect(() => { setForm(emptyForm); }, [id]);
   useEffect(() => { if (id && existing.data && String(existing.data.id) === String(id)) setForm(Object.fromEntries(Object.keys(emptyForm).map(key => [key, existing.data[key] ?? '']))); }, [existing.data, id]);
+  const [photo, setPhoto] = useState(null), [preview, setPreview] = useState('');
+  useEffect(() => { setPhoto(null); }, [id]);
+  useEffect(() => { if (!photo) { setPreview(''); return; } const url = URL.createObjectURL(photo); setPreview(url); return () => URL.revokeObjectURL(url); }, [photo]);
+  function choosePhoto(e) {
+    const file = e.target.files?.[0]; setError('');
+    if (!file) { setPhoto(null); return; }
+    if (!['image/jpeg','image/png'].includes(file.type) || file.size > 5 * 1024 * 1024 || !file.size) { e.target.value = ''; setPhoto(null); setError('Choose a JPG or PNG image up to 5 MB.'); return; }
+    setPhoto(file);
+  }
   const update = e => setForm(f => ({ ...f, [e.target.name]: e.target.value }));
   async function useLocation() { setLocating(true); setError(''); try { const point = await getLocation(); setForm(f => ({ ...f, ...point })); } catch(e) { setError(e.message); } finally { setLocating(false); } }
   async function submit(e) {
     e.preventDefault(); setError(''); if (saving) return;
-    if (form.imageUrl && !/^https?:\/\//i.test(form.imageUrl)) { setError('Use an http or https photo URL.'); return; }
     if (![form.name,form.description,form.locality].every(s => s.trim())) { setError('Enter an item name, description and locality.'); return; }
     if (form.latitude === '' || form.longitude === '') { setError('Enter pickup coordinates or use your current location.'); return; }
     const body = { ...form, categoryId: Number(form.categoryId), pricePerDay: Number(form.pricePerDay), latitude: Number(form.latitude), longitude: Number(form.longitude), imageUrl: form.imageUrl.trim() || null };
     if (!Number.isFinite(body.latitude) || !Number.isFinite(body.longitude) || Math.abs(body.latitude)>90 || Math.abs(body.longitude)>180) { setError('Enter valid coordinates.'); return; }
     setSaving(true);
-    try { await api(id ? '/items/' + id : '/items', { method: id ? 'PUT' : 'POST', body, token }); navigate('/my-items', { state: { message: id ? 'Listing updated.' : 'Your item has been listed.' } }); }
+    try { if (photo) { const data = new FormData(); data.append('file', photo); const uploaded = await api('/images', {method: 'POST', body: data, token}); body.imageUrl = uploaded.imageUrl; setForm(f => ({...f, imageUrl: uploaded.imageUrl})); setPhoto(null); } await api(id ? '/items/' + id : '/items', { method: id ? 'PUT' : 'POST', body, token }); navigate('/my-items', { state: { message: id ? 'Listing updated.' : 'Your item has been listed.' } }); }
     catch (e) { setError(e.message); } finally { setSaving(false); }
   }
   if (id && existing.loading) return <Loading/>;
@@ -139,8 +147,9 @@ export function ItemEditor() {
       <Field id="name" label="Item name"><input id="name" name="name" className="form-control" value={form.name} onChange={update} maxLength={150} required/></Field>
       <Field id="categoryId" label="Category"><select id="categoryId" name="categoryId" className="form-select" required value={form.categoryId} onChange={update}><option value="">Choose a category</option>{categories.data?.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}</select></Field><ErrorMessage message={categories.error}/>
       <Field id="description" label="Description" hint="Include condition, what is included, and anything the borrower should know."><textarea id="description" name="description" rows="5" className="form-control" value={form.description} onChange={update} maxLength={1000} required aria-describedby="description-hint"/></Field>
-      <Field id="imageUrl" label="Photo URL (optional)" hint="Use a direct image link. File uploads are not supported."><input id="imageUrl" name="imageUrl" className="form-control" type="url" value={form.imageUrl} onChange={update} maxLength={1000} aria-describedby="imageUrl-hint"/></Field>
-      {form.imageUrl && <div className="editor-preview"><ItemPhoto item={form}/></div>}
+      <Field id="photo" label="Item photo (optional)" hint="JPG or PNG, maximum 5 MB."><input key={id || 'new'} id="photo" className="form-control" type="file" accept="image/jpeg,image/png" onChange={choosePhoto} disabled={saving} aria-describedby="photo-hint"/></Field>
+      {preview ? <div className="editor-preview"><img src={preview} alt="Selected item photo" style={{maxWidth:'100%',maxHeight:240,objectFit:'contain'}}/></div> : form.imageUrl && <div className="editor-preview"><ItemPhoto item={form}/></div>}
+      {(photo || form.imageUrl) && <button type="button" className="btn btn-outline-secondary mt-2" disabled={saving} onClick={() => {setPhoto(null);setForm(f=>({...f,imageUrl:''}));document.getElementById('photo').value='';}}>Remove photo</button>}
     </section><section className="form-section"><h2>Rental price</h2><Field id="pricePerDay" label="Daily price (₹)" hint="Enter 0 to lend for free."><input id="pricePerDay" name="pricePerDay" type="number" min="0" max="99999999.99" step="0.01" className="form-control" value={form.pricePerDay} onChange={update} required aria-describedby="pricePerDay-hint"/></Field></section>
     <section className="form-section"><h2>Pickup location</h2><Field id="locality" label="Locality" hint="Use an area or neighbourhood name, not a private street address."><input id="locality" name="locality" className="form-control" value={form.locality} onChange={update} maxLength={150} required aria-describedby="locality-hint"/></Field>
       <button className="btn btn-outline-primary mb-3" type="button" disabled={locating} onClick={useLocation}>{locating ? 'Finding location…' : 'Use my current location'}</button>
