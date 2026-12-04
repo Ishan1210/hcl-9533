@@ -9,6 +9,11 @@ import org.springframework.stereotype.Repository;
 @Repository
 public interface EmployeeRepository extends JpaRepository<Employee, Long> {
 
-    @Query("SELECT e FROM Employee e WHERE e.emp_email = :email AND e.emp_password = :password")
-    Employee findLoginEmployee(@Param("email") String email, @Param("password") String password);
+    @Query("SELECT e FROM Employee e WHERE e.email = :email AND e.password = :password")
+    Employee findLoginEmployee(
+            @Param("email") String email,
+            @Param("password") String password
+    );
+
+    boolean existsByEmail(String email);
 }

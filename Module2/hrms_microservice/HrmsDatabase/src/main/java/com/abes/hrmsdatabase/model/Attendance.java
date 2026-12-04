@@ -14,12 +14,12 @@ public class Attendance {
     @Id
     @Column(name="attendanceid", nullable = false, unique = true)
     @GeneratedValue(strategy = GenerationType.IDENTITY)
-
     private Long attendanceId;
 
     @ManyToOne(fetch = FetchType.EAGER)
-    @JoinColumn(name = "emp_id")
+    @JoinColumn(name = "empid")
     private Employee employee;
+
     @Column(nullable = false)
     private LocalDate attendancedate;
 

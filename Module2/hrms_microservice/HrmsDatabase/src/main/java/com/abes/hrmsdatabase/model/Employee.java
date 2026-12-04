@@ -1,51 +1,51 @@
-
 package com.abes.hrmsdatabase.model;
 
+import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.Id;
-import com.fasterxml.jackson.annotation.JsonProperty;
+import jakarta.persistence.Table;
 
 @Entity
+
 public class Employee {
-
     @Id
-    private long emp_id;
-
-    private String emp_name;
+    @Column(name = "emp_id")
+    private long empId;
+    private String empName;
     private String designation;
     private String stack;
-    private String emp_email;
-    @JsonProperty(access = JsonProperty.Access.WRITE_ONLY)
-    private String emp_password;
+    private String email;
+    private String password;
 
+    // Default Constructor (Required by JPA)
     public Employee() {
-
     }
 
-    public Employee(long emp_id, String emp_name, String designation,
-                    String stack, String emp_email, String emp_password) {
-        this.emp_id = emp_id;
-        this.emp_name = emp_name;
+    // Parameterized Constructor
+    public Employee(long empId, String empName, String designation, String stack, String email, String password) {
+        this.empId = empId;
+        this.empName = empName;
         this.designation = designation;
         this.stack = stack;
-        this.emp_email = emp_email;
-        this.emp_password = emp_password;
+        this.email = email;
+        this.password = password;
     }
 
-    public long getEmp_id() {
-        return emp_id;
+    // Getters and Setters
+    public long getEmpId() {
+        return empId;
     }
 
-    public void setEmp_id(long emp_id) {
-        this.emp_id = emp_id;
+    public void setEmpId(long empId) {
+        this.empId = empId;
     }
 
-    public String getEmp_name() {
-        return emp_name;
+    public String getEmpName() {
+        return empName;
     }
 
-    public void setEmp_name(String emp_name) {
-        this.emp_name = emp_name;
+    public void setEmpName(String empName) {
+        this.empName = empName;
     }
 
     public String getDesignation() {
@@ -64,19 +64,19 @@ public class Employee {
         this.stack = stack;
     }
 
-    public String getEmp_email() {
-        return emp_email;
+    public String getEmail() {
+        return email;
     }
 
-    public void setEmp_email(String emp_email) {
-        this.emp_email = emp_email;
+    public void setEmail(String email) {
+        this.email = email;
     }
 
-    public String getEmp_password() {
-        return emp_password;
+    public String getPassword() {
+        return password;
     }
 
-    public void setEmp_password(String emp_password) {
-        this.emp_password = emp_password;
+    public void setPassword(String password) {
+        this.password = password;
     }
 }
