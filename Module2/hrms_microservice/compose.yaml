@@ -1,0 +1,87 @@
+services:
+  mysql:
+    image: mysql:8.4
+    restart: unless-stopped
+    environment:
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:?set in .env}
+      MYSQL_DATABASE: abeshclhrms
+      MYSQL_USER: hrms_user
+      MYSQL_PASSWORD: ${DB_PASSWORD:?set in .env}
+    volumes:
+      - mysql_data:/var/lib/mysql
+      - ./init.sql:/docker-entrypoint-initdb.d/01-init.sql:ro
+    healthcheck:
+      test: [CMD-SHELL, 'mysql -uhrms_user -p"$$MYSQL_PASSWORD" -e "SELECT 1" abeshclhrms >/dev/null 2>&1']
+      interval: 5s
+      timeout: 5s
+      retries: 40
+  eureka:
+    build: ./hrmseurekaserver
+    restart: unless-stopped
+    environment:
+      JAVA_TOOL_OPTIONS: -Xmx512m
+      EUREKA_INSTANCE_HOSTNAME: eureka
+      SPRING_APPLICATION_JSON: '{"eureka":{"client":{"serviceUrl":{"defaultZone":"http://eureka:8761/eureka/"}}}}'
+    healthcheck:
+      test: [CMD-SHELL, 'bash -c "echo > /dev/tcp/127.0.0.1/8761"']
+      interval: 5s
+      timeout: 3s
+      retries: 40
+  attendance:
+    build: ./HrmsDatabase
+    restart: unless-stopped
+    depends_on:
+      eureka:
+        condition: service_healthy
+      mysql:
+        condition: service_healthy
+    environment:
+      JAVA_TOOL_OPTIONS: -Xmx768m
+      EUREKA_INSTANCE_HOSTNAME: attendance
+      EUREKA_INSTANCE_PREFER_IP_ADDRESS: 'false'
+      EUREKA_CLIENT_REGISTRY_FETCH_INTERVAL_SECONDS: '5'
+      SPRING_CLOUD_LOADBALANCER_CACHE_ENABLED: 'false'
+      SPRING_APPLICATION_JSON: '{"eureka":{"client":{"serviceUrl":{"defaultZone":"http://eureka:8761/eureka/"}}}}'
+      SPRING_DATASOURCE_URL: jdbc:mysql://mysql:3306/abeshclhrms?allowPublicKeyRetrieval=true&useSSL=false&serverTimezone=Asia/Kolkata
+      SPRING_DATASOURCE_USERNAME: hrms_user
+      SPRING_DATASOURCE_PASSWORD: ${DB_PASSWORD:?set in .env}
+  payroll:
+    build: ./hrmsPayroll
+    restart: unless-stopped
+    depends_on:
+      eureka:
+        condition: service_healthy
+      mysql:
+        condition: service_healthy
+    environment:
+      JAVA_TOOL_OPTIONS: -Xmx768m
+      EUREKA_INSTANCE_HOSTNAME: payroll
+      EUREKA_INSTANCE_PREFER_IP_ADDRESS: 'false'
+      EUREKA_CLIENT_REGISTRY_FETCH_INTERVAL_SECONDS: '5'
+      SPRING_CLOUD_LOADBALANCER_CACHE_ENABLED: 'false'
+      SPRING_APPLICATION_JSON: '{"eureka":{"client":{"serviceUrl":{"defaultZone":"http://eureka:8761/eureka/"}}}}'
+      SPRING_DATASOURCE_URL: jdbc:mysql://mysql:3306/hrms_payroll?allowPublicKeyRetrieval=true&useSSL=false&serverTimezone=Asia/Kolkata
+      SPRING_DATASOURCE_USERNAME: hrms_user
+      SPRING_DATASOURCE_PASSWORD: ${DB_PASSWORD:?set in .env}
+  gateway:
+    build: ./hrmsapigateway
+    restart: unless-stopped
+    depends_on:
+      eureka:
+        condition: service_healthy
+    environment:
+      JAVA_TOOL_OPTIONS: -Xmx512m
+      EUREKA_INSTANCE_HOSTNAME: gateway
+      EUREKA_INSTANCE_PREFER_IP_ADDRESS: 'false'
+      EUREKA_CLIENT_REGISTRY_FETCH_INTERVAL_SECONDS: '5'
+      SPRING_CLOUD_LOADBALANCER_CACHE_ENABLED: 'false'
+      SPRING_APPLICATION_JSON: '{"eureka":{"client":{"serviceUrl":{"defaultZone":"http://eureka:8761/eureka/"}}}}'
+  frontend:
+    build: ./hrms_frontend
+    restart: unless-stopped
+    depends_on:
+      - gateway
+    ports:
+      - '80:80'
+volumes:
+  mysql_data:
